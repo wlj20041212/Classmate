@@ -6,17 +6,17 @@
 <title>王乐江诗歌全集</title>
 <style>
 :root{
-  --paper: oklch(96.2% 0.016 82);
-  --paper-deep: oklch(93.5% 0.022 80);
-  --ink: oklch(27% 0.03 55);
-  --ink-soft: oklch(43% 0.028 55);
-  --ink-faint: oklch(58% 0.022 60);
-  --cinnabar: oklch(50% 0.15 32);
-  --cinnabar-soft: oklch(66% 0.1 35);
-  --hair: oklch(84% 0.02 75);
-  --hair-strong: oklch(72% 0.03 70);
+  --paper:#f9f6ec;
+  --paper-deep:#eeeadd;
+  --ink:#193f35;
+  --ink-soft:#40564f;
+  --ink-faint:#64695e;
+  --cinnabar:#a13c2a;
+  --cinnabar-soft:#c4816c;
+  --hair:#d6d5c6;
+  --hair-strong:#a5ab99;
   --serif: "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
-  --sans: "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans: "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -249,13 +249,10 @@ body{
   letter-spacing:0.14em;
   display:flex;align-items:center;gap:6px;
   font-weight:600;
-  background:color-mix(in oklch, var(--cinnabar) 7%, transparent);
-  border:1px solid color-mix(in oklch, var(--cinnabar) 28%, transparent);
-  border-radius:999px;
-  padding:6px 14px;
+  padding:6px 0;
   width:fit-content;
 }
-.list-hint::before{content:"☞";color:var(--cinnabar);font-size:0.9rem}
+.list-hint::before{content:"";width:20px;height:1px;background:var(--cinnabar)}
 .poem-head{
   display:flex;
   align-items:baseline;
@@ -700,15 +697,83 @@ footer{
   .poem{opacity:1;transform:none;animation:none}
   *{transition:none!important}
 }
+
+/* 诗稿版心 */
+.bg-vertical{right:1vw;opacity:.68}
+.page-wrap{padding-top:24px}
+.masthead{display:flex;align-items:center;gap:14px;padding-bottom:12px;border-bottom:3px double var(--ink);font:600 13px var(--sans);letter-spacing:.24em}
+.masthead::after{content:"";width:34px;height:7px;border-block:1px solid var(--cinnabar);margin-left:auto}
+.back-btn{position:static;width:40px;height:40px;box-shadow:none;background:none;color:var(--ink)}
+.hero{align-items:start;padding:clamp(28px,4vw,48px) 0 24px}
+.hero-title{font-size:clamp(30px,6.1vw,64px);letter-spacing:.07em}
+.hero-sub,.stat span,.toolbar,.search-box input,.author-link,.chip,.sort-btn,.poem-date,.poem-note,.list-hint,.ai-box-content{font-family:var(--sans)}
+.hero-stats{margin-top:20px;gap:0}
+.stat{padding-inline:clamp(12px,3vw,34px);border-left:1px solid var(--hair)}
+.stat:first-child{padding-left:0;border-left:none}
+.stat b{line-height:1.26;color:var(--cinnabar)}
+.author-nav{align-items:center;margin-top:18px}
+.author-nav::before{content:"另阅";font:13px var(--sans);letter-spacing:.15em;color:var(--ink-faint)}
+.author-link{border:0;border-bottom:1px solid var(--hair-strong);color:var(--ink);padding:4px;background:none;border-radius:0}
+.author-link::after{content:" ↗";color:var(--cinnabar)}
+.seal{transform:rotate(5deg);border-radius:8% 12% 6% 10%;background:var(--cinnabar);color:var(--paper);box-shadow:inset 0 0 0 2px var(--paper);margin:5px}
+.seal-text{display:block;font-size:clamp(18px,2.4vw,26px)}
+.toolbar{background:rgba(249,246,236,.97);display:grid;grid-template-columns:6em 1fr;gap:10px 0;align-items:center;padding:18px 0}
+.search-row{grid-column:1/-1;margin:0 0 4px}
+.search-box,.search-box input{min-width:0}
+.search-box input{padding-left:36px;font-size:16px}
+.search-box .glyph{display:flex;left:8px;color:var(--ink)}
+.filter-label{margin:0}
+.chip,.sort-btn,.poem-genre{border-radius:4px}
+.chip{min-height:34px}
+.chip.active{background:var(--ink);border-color:var(--ink)}
+.poem{scroll-margin-top:230px}
+.poem-no{color:var(--cinnabar);font:bold 1.08rem Georgia,serif}
+.poem-body,.detail-body{color:#273832}
+.poem:hover .poem-title,.poem:focus-visible .poem-title{color:var(--cinnabar)}
+.detail-view{max-width:720px;margin:auto}
+:focus-visible,.search-box input:focus-visible{outline:2px solid var(--cinnabar);outline-offset:3px}
+@media(max-width:820px),(max-height:690px){
+  .toolbar{position:static}
+  .poem{scroll-margin-top:15px}
+  .bg-vertical{display:none}
+}
+@media(max-width:640px){
+  .page-wrap{padding-top:12px}
+  .hero{position:relative;display:block;padding:24px 0 18px}
+  .hero-title{font-size:clamp(22px,6.9vw,36px);line-height:48px}
+  .seal{position:absolute;right:0;top:24px;width:46px;height:46px;margin:0}
+  .seal-text{font-size:14px}
+  .stat{padding-inline:3vw}
+  .stat span{letter-spacing:.05em}
+  .toolbar{display:block;padding:14px 0}
+  .search-row{display:grid}
+  .result-count{margin:0}
+  .filter-label{margin:8px 0 5px}
+  .chips{gap:4px}
+  .chip{padding-inline:clamp(4px,1.4vw,9px);flex:auto}
+  .list-hint{letter-spacing:.03em;font-size:12px}
+  .search-row{grid-template-columns:minmax(0,1fr) auto auto}
+  .search-box{grid-column:auto}
+  .search-box input{font-size:16px;padding-left:28px}
+  .search-box .glyph{left:2px}
+  .sort-btn{min-height:34px}
+  @media(max-width:360px){.chip{flex:none}}
+  .poem{padding:22px 0}
+  .poem-body p{font-size:1rem;line-height:1.9}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style>
 </head>
 <body>
 
-<div class="bg-vertical" id="bgVertical">诗稿</div>
+<div class="bg-vertical" aria-hidden="true" id="bgVertical">诗稿</div>
 
 <div class="page-wrap">
 
-  <button class="back-btn" type="button" aria-label="返回" id="backBtn">←</button>
+  <div class="masthead">
+  <button class="back-btn" type="button" aria-label="返回" id="backBtn"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+  同窗诗稿
+  </div>
 
   <header class="hero">
     <div>
@@ -728,8 +793,8 @@ footer{
   <nav class="toolbar" aria-label="筛选工具栏">
     <div class="search-row">
       <div class="search-box">
-        <span class="glyph">搜</span>
-        <input id="searchInput" type="text" placeholder="搜索诗名、诗句、注释……" autocomplete="off">
+        <span class="glyph" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span>
+        <input id="searchInput" aria-label="搜索诗名、诗句、注释" type="text" placeholder="搜索诗名、诗句、注释……" autocomplete="off">
       </div>
       <span class="result-count" id="resultCount"></span>
       <button class="sort-btn" id="sortBtn" title="切换创作时间排序">时间 ↑</button>
@@ -966,7 +1031,7 @@ function render(){
     const linesHtml = p.lines.map(l=>'<p>'+esc(l)+'</p>').join('');
     const epi = p.epigraph ? '<div class="poem-epigraph">'+esc(p.epigraph)+'</div>' : '';
     const note = p.note ? '<div class="poem-note"><span class="note-mark">注</span>'+esc(p.note)+'</div>' : '';
-    return '<article class="poem" data-no="'+p.no+'" style="animation-delay:'+Math.min(i*45,360)+'ms">'
+    return '<article class="poem" tabindex="0" role="button" data-no="'+p.no+'" style="animation-delay:'+Math.min(i*45,360)+'ms">'
       + '<div class="poem-head">'
       + '<span class="poem-no">' + String(p.displayNo).padStart(2,'0') + '</span>'
       + '<h2 class="poem-title">' + esc(p.title) + '</h2>'
@@ -1011,7 +1076,7 @@ authorNav.addEventListener('click', e=>{
   if(!AUTHORS[id]) return;
   history.pushState({a:id}, '', '#a='+id);
   applyAuthor();
-  window.scrollTo({top:0, behavior:'smooth'});
+  window.scrollTo({top:0, behavior:'auto'});
 });
 
 window.addEventListener('popstate', applyAuthor);
@@ -1107,6 +1172,12 @@ function renderMdLite(text){
   return out.join('');
 }
 
+listEl.addEventListener('keydown', e=>{
+  if(e.target.matches('.poem') && (e.key==='Enter'||e.key===' ')){
+    e.preventDefault();
+    e.target.click();
+  }
+});
 // 点击诗篇 → 进入详情
 listEl.addEventListener('click', e=>{
   const art = e.target.closest('.poem'); if(!art) return;
@@ -1180,6 +1251,7 @@ function showDetail(no){
   renderSavedJianzhu();
 
   document.body.classList.add('detail-open');
+  document.getElementById('detailBack').focus({preventScroll:true});
   window.scrollTo({top:0});
 }
 

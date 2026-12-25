@@ -337,6 +337,70 @@ body {
 }
 
 
+/* 手势指南与反馈的夜间配色 */
+#instruction-panel, #instruction-panel.collapsed, #status-feedback {
+    box-sizing: border-box;
+    color: #fff7df;
+    background: rgba(8, 39, 34, .9);
+    border: 1px solid rgba(244, 211, 155, .42);
+    border-radius: 9px;
+    box-shadow: 0 8px 26px #0003;
+    backdrop-filter: blur(12px);
+    text-shadow: none;
+}
+#instruction-panel {
+    top: calc(18px + env(safe-area-inset-top));
+    left: auto;
+    right: calc(18px + env(safe-area-inset-right));
+    bottom: auto;
+    max-width: 290px;
+    max-height: calc(100dvh - 40px);
+    padding: 4px 16px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    touch-action: pan-y;
+}
+#instruction-panel h3 {
+    min-height: 42px;
+    margin: 0;
+    gap: 18px;
+    color: #efcf92;
+    font: 700 16px/1.5 "Noto Serif SC", "Songti SC", SimSun, serif;
+    text-shadow: none;
+}
+#instruction-panel li {
+    padding-block: 8px;
+    border-top: 1px solid #efcf9229;
+    white-space: normal;
+    margin: 0;
+    color: #daebe2;
+}
+#instruction-panel li b { color: #fff7df; white-space: nowrap; }
+#instruction-panel .key-icon { flex: 0 0 22px; }
+#status-feedback {
+    max-width: 90vw;
+    white-space: normal;
+    text-align: center;
+    font-size: clamp(15px, 2vw, 18px);
+}
+@media (max-width: 768px) and (orientation: portrait) {
+    #instruction-panel {
+        top: auto;
+        left: calc(12px + env(safe-area-inset-left));
+        right: calc(12px + env(safe-area-inset-right));
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        max-width: none;
+        max-height: 32dvh;
+        padding-inline: 12px;
+    }
+    #instruction-panel ul { gap: 0 12px; }
+    #instruction-panel li { gap: 4px; padding-block: 5px; font-size: 12px; }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+    #instruction-panel { max-width: 32vw; padding-inline: 10px; }
+    #instruction-panel ul { display: block; }
+    #instruction-panel li { gap: 4px; padding-block: 4px; font-size: 12px; }
+}
     </style>
 
     <!-- ====== 上传助手（已改为发往 Worker）====== -->

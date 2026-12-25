@@ -1017,6 +1017,17 @@ class DataValidator {
 
 // ============== 可视化层 ==============
 
+// 图谱、图例和编辑页使用相同的颜色。
+const graphPalette = {
+    center:    { fill: '#f6c75c', border: '#bf7b19', label: '中心人物' },
+    friend:    { fill: '#83c8a9', border: '#28775e', label: '朋友' },
+    crush:     { fill: '#edaac6', border: '#bc537e', label: '暗恋（虚线）' },
+    lover:     { fill: '#e6755d', border: '#ba432b', label: '恋人' },
+    roommate:  { fill: '#b4a1da', border: '#705395', label: '舍友' },
+    classmate: { fill: '#a3cbe1', border: '#447d98', label: '同学' },
+    cross:     { fill: '#fff', border: '#d77726', label: '跨班人物', dashed: true }
+};
+
 /**
  * GraphRenderer 类 (任务 4.1, 4.2)
  * 职责：使用 Vis.js 渲染关系图
@@ -1038,20 +1049,19 @@ class GraphRenderer {
         // Vis.js 配置选项
         this.options = {
             nodes: {
-                shape: 'dot',
-                size: 25,
+                shape: 'circle',
+                margin: 6,
                 font: {
-                    size: 14,
-                    face: 'Microsoft YaHei, SimHei, sans-serif',
-                    color: '#333',
-                    strokeWidth: 3,
-                    strokeColor: '#ffffff'
+                    size: 16,
+                    face: 'Microsoft YaHei, PingFang SC, sans-serif',
+                    color: '#142f28',
+                    strokeWidth: 0
                 },
                 borderWidth: 2,
                 borderWidthSelected: 4,
                 shadow: {
                     enabled: true,
-                    color: 'rgba(0,0,0,0.2)',
+                    color: 'rgba(35,67,56,0.16)',
                     size: 5,
                     x: 0,
                     y: 0
@@ -1134,14 +1144,44 @@ class GraphRenderer {
         }
 
         try {
-            // 创建数据集
-            const nodes = new vis.DataSet(graphData.nodes);
-            const edges = new vis.DataSet(graphData.edges);
+            // 只调整画布上的视觉样式，保留原始节点、关系和筛选结果。
+            const nodes = new vis.DataSet(graphData.nodes.map(node => {
+                const palette = graphPalette[node.type];
+                if (!palette) return node;
+                const border = node.shapeProperties?.borderDashes ? graphPalette.cross.border : palette.border;
+                const center = node.type === 'center';
+                return {
+                    ...node,
+                    color: { background: palette.fill, border, highlight: { background: palette.fill, border } },
+                    margin: center ? 13 : node.type === 'classmate' ? 6 : 9,
+                    font: center ? { size: 19, bold: true } : node.font
+                };
+            }));
+            const edges = new vis.DataSet(graphData.edges.map(edge => {
+                const palette = graphPalette[edge.type];
+                if (!palette) return edge;
+                const ordinary = edge.type === 'classmate';
+                return {
+                    ...edge,
+                    color: { color: ordinary ? '#afc8cc' : palette.border, highlight: palette.border },
+                    // 同班连线的重复标签改为悬浮提示，给密集图谱中的姓名留出空间。
+                    ...(ordinary ? { title: edge.label, label: '' } : {})
+                };
+            }));
 
             const data = { nodes, edges };
 
             // 创建网络
             this.network = new vis.Network(this.container, data, this.options);
+            this.container.classList.toggle('no-edges', !graphData.edges.length);
+            const labels = {
+                up: '上移', down: '下移', left: '左移', right: '右移',
+                zoomIn: '放大', zoomOut: '缩小', zoomExtends: '适应窗口'
+            };
+            for (const [action, label] of Object.entries(labels)) {
+                const control = this.container.querySelector('.vis-' + action);
+                if (control) control.title = label;
+            }
 
             // 绑定事件
             this.bindEvents();
@@ -1152,14 +1192,8 @@ class GraphRenderer {
                 // 停止物理模拟以提升性能
                 this.network.setOptions({ physics: { enabled: false } });
                 
-                // 聚焦中心节点
-                this.network.focus(centerPerson, {
-                    scale: 1.0,
-                    animation: {
-                        duration: 500,
-                        easingFunction: 'easeInOutQuad'
-                    }
-                });
+                // 密集班级初次展示时优先让全图可见
+                this.network.fit({ maxZoomLevel: 1, animation: false });
             });
 
             console.log('[GraphRenderer] 关系图渲染完成');
@@ -1243,12 +1277,12 @@ class GraphRenderer {
             nodes.update({
                 id: this.currentPerson,
                 color: {
-                    background: '#87CEEB',
-                    border: '#4682B4',
-                    highlight: { background: '#87CEEB', border: '#4169E1' }
+                    background: '#a3cbe1',
+                    border: '#447d98',
+                    highlight: { background: '#a3cbe1', border: '#224e66' }
                 },
-                size: 25,
-                font: { size: 14, bold: false }
+                margin: 6,
+                font: { size: 16, bold: false }
             });
         }
         
@@ -1256,12 +1290,12 @@ class GraphRenderer {
         nodes.update({
             id: newCenterId,
             color: {
-                background: '#FFD700',
-                border: '#FFA500',
-                highlight: { background: '#FFD700', border: '#FF8C00' }
+                background: '#f6c75c',
+                border: '#bf7b19',
+                highlight: { background: '#f6c75c', border: '#d77726' }
             },
-            size: 40,
-            font: { size: 16, bold: true }
+            margin: 13,
+            font: { size: 19, bold: true }
         });
         
         this.currentPerson = newCenterId;
@@ -1609,6 +1643,7 @@ class TimelineSelector {
         // 移除所有按钮的 active 类
         const buttons = this.container.querySelectorAll('button');
         buttons.forEach(btn => {
+            btn.setAttribute('aria-pressed', String(btn.dataset.periodId === periodId));
             if (btn.dataset.periodId === periodId) {
                 btn.classList.add('active');
                 console.log('[TimelineSelector] 高亮时期:', periodId);
@@ -1623,7 +1658,7 @@ class TimelineSelector {
      * @param {string} periodId - 时期 ID
      */
     selectPeriod(periodId) {
-        this.onPeriodButtonClick(periodId);
+        if (this.timelineController.selectPeriod(periodId)) this.highlightPeriod(periodId);
     }
 }
 
@@ -2029,10 +2064,7 @@ class App {
                 console.log('[App] resize: 刷新 Vis.js 布局');
                 this.graphRenderer.network.redraw();
                 if (this.currentPerson && this.currentPeriod) {
-                    this.graphRenderer.network.focus(this.currentPerson, {
-                        scale: 1.0,
-                        animation: false
-                    });
+                    this.graphRenderer.network.fit({ maxZoomLevel: 1, animation: false });
                 }
             }
         });
@@ -2049,7 +2081,10 @@ class App {
         const scopeBtns = filterPanel.querySelectorAll('[data-scope]');
         scopeBtns.forEach(btn => {
             btn.addEventListener('click', () => {
-                scopeBtns.forEach(b => b.classList.remove('active'));
+                scopeBtns.forEach(b => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-pressed', String(b === btn));
+                });
                 btn.classList.add('active');
                 const scope = btn.getAttribute('data-scope');
                 this.relationshipCalculator.setFilters({ scope });
@@ -2282,7 +2317,7 @@ class App {
         
         // 更新标题 - 跨班中心人物显示其实际所在班级名称
         const homePeriodId = this.relationshipCalculator.getHomePeriodId(personId, periodId);
-        const homePeriodData = homePeriodId ? (this.timelineController.getPeriodData(homePeriodId) || periodData) : periodData;
+        const homePeriodData = this.timelineController.getPeriodData(homePeriodId || periodId);
         const graphTitle = document.getElementById('graphTitle');
         if (graphTitle && homePeriodData) {
             graphTitle.textContent = `${homePeriodData.name} - ${personId}`;
@@ -2380,6 +2415,7 @@ class App {
             ? this.data.owner
             : (this.nameGate.lockedName || '当前人物');
         
+        graphContainer.classList.remove('no-edges');
         graphContainer.innerHTML = `
             <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #666;">
                 <div style="text-align: center; max-width: 500px;">
@@ -2405,21 +2441,11 @@ class App {
         const legendContainer = document.getElementById('legend');
         if (!legendContainer) return;
         
-        const legendItems = [
-            { type: 'center', label: '中心人物', color: '#FFD700', border: '#FFA500' },
-            { type: 'friend', label: '朋友', color: '#00FF7F', border: '#00C957' },
-            { type: 'crush', label: '暗恋 (虚线)', color: '#FF69B4', border: '#FF1493' },
-            { type: 'lover', label: '恋人', color: '#FF0000', border: '#CC0000' },
-            { type: 'roommate', label: '舍友', color: '#9370DB', border: '#7B68EE' },
-            { type: 'classmate', label: '同学', color: '#87CEEB', border: '#4682B4' },
-            { type: 'cross-class', label: '跨班人物 (橙虚边框)', color: '#FFFFFF', border: '#FF8C00', dashed: true }
-        ];
-        
-        legendContainer.innerHTML = legendItems.map(item => {
-            const borderStyle = item.dashed ? '2px dashed ' + item.border : '2px solid ' + (item.border || '#ddd');
+        legendContainer.innerHTML = Object.values(graphPalette).map(item => {
+            const borderStyle = '2px ' + (item.dashed ? 'dashed ' : 'solid ') + item.border;
             return `
                 <div class="legend-item" title="${item.label}">
-                    <span class="legend-color" style="background-color: ${item.color}; border: ${borderStyle};"></span>
+                    <span class="legend-color" style="background-color: ${item.fill}; border: ${borderStyle};"></span>
                     <span class="legend-label">${item.label}</span>
                 </div>
             `;
@@ -2898,9 +2924,8 @@ class AuthView {
     renderVisitorMode() {
         this.container.innerHTML = `
             <div class="auth-view visitor-mode">
-                <span class="mode-label">模式: <strong>Visitor</strong></span>
-                <button id="loginButton" class="btn btn-primary" title="Owner 登录">
-                    登录
+                <button id="loginButton" aria-haspopup="dialog">
+                    <svg class="icon" aria-hidden="true"><use href="#lock"/></svg>管理员登录
                 </button>
             </div>
         `;
@@ -2922,10 +2947,8 @@ class AuthView {
     renderOwnerMode() {
         this.container.innerHTML = `
             <div class="auth-view owner-mode">
-                <span class="mode-label">模式: <strong style="color: #FFD700;">Owner</strong></span>
-                <button id="btnViewMessages" class="btn btn-primary" title="查看飞鸽传书所有信件" style="margin-right:6px">
-                    🕊️ 信件
-                </button>
+                <span class="mode-label">管理员</span>
+                <button id="btnViewMessages" class="btn btn-primary" title="查看飞鸽传书所有信件">信件</button>
                 <button id="logoutButton" class="btn btn-secondary" title="退出 Owner 模式">
                     退出
                 </button>
@@ -2958,27 +2981,28 @@ class AuthView {
         console.log('[AuthView] 显示登录对话框');
         
         // 创建模态对话框
-        const dialog = document.createElement('div');
+        const dialog = document.createElement('dialog');
+        dialog.setAttribute('aria-labelledby', 'loginTitle');
         dialog.className = 'auth-dialog-overlay';
         dialog.innerHTML = `
             <div class="auth-dialog">
                 <div class="auth-dialog-header">
-                    <h3>Owner 登录</h3>
-                    <button class="close-button" id="closeDialog" title="关闭">&times;</button>
+                    <h3 id="loginTitle">管理员登录</h3>
+                    <button class="close-button" id="closeDialog" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
                 </div>
                 <div class="auth-dialog-body">
                     <form id="loginForm">
                         <div class="form-group">
-                            <label for="passwordInput">密码:</label>
+                            <label for="passwordInput">密码</label>
                             <input 
                                 type="password" 
                                 id="passwordInput" 
-                                placeholder="请输入 Owner 密码"
+                                placeholder="请输入管理员密码"
                                 required
                                 autocomplete="current-password"
                             />
                         </div>
-                        <div class="auth-dialog-error" id="loginError" style="display: none;"></div>
+                        <div class="auth-dialog-error" id="loginError" role="alert" style="display: none;"></div>
                         <div class="auth-dialog-actions">
                             <button type="submit" class="btn btn-primary">
                                 登录
@@ -2993,6 +3017,8 @@ class AuthView {
         `;
         
         document.body.appendChild(dialog);
+        dialog.addEventListener('close', () => dialog.remove(), { once: true });
+        dialog.showModal();
         
         // 绑定事件
         const loginForm = document.getElementById('loginForm');
@@ -3015,7 +3041,7 @@ class AuthView {
         
         // 关闭对话框
         const closeDialog = () => {
-            document.body.removeChild(dialog);
+            dialog.close();
         };
         
         if (closeButton) {
@@ -3063,10 +3089,10 @@ class AuthView {
             if (isValid) {
                 // 登录成功
                 console.log('[AuthView] 登录成功');
-                showToast('登录成功，欢迎进入 Owner 模式！', 'success');
+                showToast('已进入管理员模式', 'success');
                 
                 // 关闭对话框
-                document.body.removeChild(dialog);
+                dialog.close();
                 
                 // 重新渲染认证界面
                 this.render();
@@ -3082,11 +3108,10 @@ class AuthView {
                 console.log('[AuthView] 登录失败：密码错误');
                 
                 if (loginError) {
-                    loginError.textContent = '❌ 密码错误，请重试';
+                    loginError.textContent = '密码错误，请重试';
                     loginError.style.display = 'block';
                 }
                 
-                showToast('密码错误，请重试', 'error');
                 
                 // 清空密码输入框
                 const passwordInput = document.getElementById('passwordInput');
@@ -3122,11 +3147,11 @@ class AuthView {
         console.log('[AuthView] 处理退出请求');
         
         // 确认退出
-        if (confirm('确定要退出 Owner 模式吗？')) {
+        if (confirm('确定要退出管理员模式吗？')) {
             // 退出
             this.authManager.logout();
             
-            showToast('已退出 Owner 模式', 'info');
+            showToast('已退出管理员模式', 'info');
             
             // 重新渲染认证界面
             this.render();
@@ -3583,7 +3608,7 @@ class EditPanel {
         const section = document.createElement('div');
         section.className = 'edit-section-item';
         section.innerHTML = `
-            <h3 style="color: #667eea; margin-bottom: 15px;">添加人物</h3>
+            <h3 style="color: #205a47; margin-bottom: 15px;">添加人物</h3>
             <form id="addPersonForm" style="display: flex; flex-direction: column; gap: 12px;">
                 <div class="form-group">
                     <label for="personName">姓名:</label>
@@ -3643,7 +3668,7 @@ class EditPanel {
         section.style.marginTop = '20px';
         
         section.innerHTML = `
-            <h3 style="color: #667eea; margin-bottom: 15px;">添加关系</h3>
+            <h3 style="color: #205a47; margin-bottom: 15px;">添加关系</h3>
             <form id="addRelationshipForm" style="display: flex; flex-direction: column; gap: 12px;">
                 <div class="form-group">
                     <label for="relPeriod">时期:</label>
@@ -3729,7 +3754,7 @@ class EditPanel {
         section.style.marginTop = '20px';
         
         section.innerHTML = `
-            <h3 style="color: #667eea; margin-bottom: 15px;">关系列表</h3>
+            <h3 style="color: #205a47; margin-bottom: 15px;">关系列表</h3>
             <div class="form-group">
                 <label for="filterPeriod">筛选时期:</label>
                 <select id="filterPeriod">
@@ -3774,7 +3799,7 @@ class EditPanel {
         section.style.marginTop = '20px';
         
         section.innerHTML = `
-            <h3 style="color: #667eea; margin-bottom: 15px;">数据管理</h3>
+            <h3 style="color: #205a47; margin-bottom: 15px;">数据管理</h3>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <button id="exportDataBtn" class="btn btn-primary">
                     💾 导出数据
@@ -3916,14 +3941,7 @@ class EditPanel {
         };
         const typeLabel = typeLabels[rel.type] || rel.type;
         
-        const typeColors = {
-            'friend': '#00FF7F',
-            'crush': '#FF69B4',
-            'lover': '#FF0000',
-            'roommate': '#9370DB',
-            'classmate': '#87CEEB'
-        };
-        const typeColor = typeColors[rel.type] || '#CCCCCC';
+        const typeColor = graphPalette[rel.type]?.fill || '#ccc';
         
         return `
             <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px; background: #f9f9f9; border-radius: 5px; border-left: 4px solid ${typeColor};">
@@ -3932,7 +3950,7 @@ class EditPanel {
                         ${rel.person1} ↔️ ${rel.person2}
                     </div>
                     <div style="font-size: 0.85rem; color: #666;">
-                        <span style="background: ${typeColor}; color: white; padding: 2px 8px; border-radius: 3px; margin-right: 8px;">
+                        <span style="background: ${typeColor}; color: #142f28; padding: 2px 8px; border-radius: 3px; margin-right: 8px;">
                             ${typeLabel}
                         </span>
                         <span>${periodName}</span>
@@ -4118,7 +4136,7 @@ class EditPanel {
         modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:10000;';
         modal.innerHTML = `
             <div style="background:#fff;border-radius:8px;padding:24px;width:90%;max-width:480px;box-shadow:0 8px 32px rgba(0,0,0,0.2);">
-                <h3 style="color:#667eea;margin-bottom:16px;margin-top:0;">✏️ 修改关系</h3>
+                <h3 style="color:#205a47;margin-bottom:16px;margin-top:0;">✏️ 修改关系</h3>
                 <form id="editRelForm" style="display:flex;flex-direction:column;gap:12px;">
                     <div class="form-group">
                         <label for="editRelPeriod">时期:</label>
@@ -4356,7 +4374,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         
     } catch (error) {
         console.error('应用初始化失败:', error);
-        showToast('应用初始化失败: ' + error.message, 'error');
+        const notice = document.getElementById('nameGateMsg');
+        notice.textContent = '暂时无法载入同学录，请稍后刷新重试。';
+        notice.classList.add('error');
         
         const graphContainer = document.getElementById('graphContainer');
         if (graphContainer) {
@@ -4460,10 +4480,8 @@ function verifyHTMLStructure() {
     
     if (failCount === 0) {
         console.log('%c任务 1.3 验证通过! ✓', 'color: green; font-weight: bold; font-size: 14px;');
-        showToast('HTML 基础结构验证通过', 'success');
     } else {
         console.warn('部分检查未通过，请检查上述失败项');
-        showToast(`HTML 结构验证: ${passCount}/${checks.length} 通过`, 'info');
     }
     
     console.log('=====================================\n');
@@ -4475,7 +4493,9 @@ function verifyHTMLStructure() {
  * @param {string} type - 消息类型 (success, error, info)
  */
 function showToast(message, type = 'info') {
+    document.querySelector('.toast')?.remove();
     const toast = document.createElement('div');
+    toast.setAttribute('role', 'status');
     toast.className = `toast ${type}`;
     toast.textContent = message;
     
@@ -4485,7 +4505,7 @@ function showToast(message, type = 'info') {
     setTimeout(() => {
         toast.style.animation = 'slideOut 0.3s ease-in';
         setTimeout(() => {
-            document.body.removeChild(toast);
+            toast.remove();
         }, 300);
     }, 3000);
 }
@@ -4915,108 +4935,33 @@ if (typeof module !== 'undefined' && module.exports) {
     }
 })();
 
-// ============== AI 助手浮动按钮 ==============
+// 画册导航
+const guide = document.getElementById('guide');
+const aiSidebar = document.getElementById('aiSidebar');
+const aiIframe = document.getElementById('aiIframe');
+const mobileLayout = window.matchMedia('(max-width: 768px)');
 
-(function() {
-    const aiBtn = document.getElementById('aiFloatBtn');
-    const aiSidebar = document.getElementById('aiSidebar');
-    const aiClose = document.getElementById('aiSidebarClose');
-    const aiIframe = document.getElementById('aiIframe');
-    const aiTipBubble = document.getElementById('aiTipBubble');
-    const aiTipClose = document.getElementById('aiTipClose');
-
-    if (!aiBtn) return;
-
-    // ===== 新功能提示气泡 =====
-    // 用户点过/关闭过就不再显示
-    const TIP_KEY = 'lejiang_ai_tip_dismissed_v1';
-    const tipDismissed = localStorage.getItem(TIP_KEY) === '1';
-    function showTipBubble() {
-        if (tipDismissed || !aiTipBubble) return;
-        setTimeout(() => aiTipBubble.classList.add('show'), 800);
-    }
-    function hideTipBubble(permanent) {
-        if (!aiTipBubble) return;
-        aiTipBubble.classList.remove('show');
-        aiTipBubble.classList.add('hide');
-        if (permanent) localStorage.setItem(TIP_KEY, '1');
-    }
-    showTipBubble();
-    if (aiTipClose) {
-        aiTipClose.addEventListener('click', (e) => {
-            e.stopPropagation();
-            hideTipBubble(true);
-        });
-    }
-
-    // ===== 王氏春秋提示气泡（首次进入提示，与AI气泡同机制） =====
-    const bookBubble = document.getElementById('bookTipBubble');
-    const bookClose = document.getElementById('bookTipClose');
-    const bookBtn = document.getElementById('bookFloatBtn');
-    if (bookBubble) {
-        const BOOK_TIP_KEY = 'lejiang_book_tip_dismissed_v1';
-        const bookDismissed = localStorage.getItem(BOOK_TIP_KEY) === '1';
-        if (!bookDismissed) {
-            setTimeout(() => bookBubble.classList.add('show'), 1600);
-        }
-        const hideBookTip = (permanent) => {
-            bookBubble.classList.remove('show');
-            bookBubble.classList.add('hide');
-            if (permanent) localStorage.setItem(BOOK_TIP_KEY, '1');
-        };
-        if (bookClose) {
-            bookClose.addEventListener('click', (e) => {
-                e.stopPropagation();
-                hideBookTip(true);
-            });
-        }
-        if (bookBtn) {
-            bookBtn.addEventListener('click', () => hideBookTip(true));
-        }
-    }
-
-    // 判断是否为移动端
-    function isMobile() {
-        return window.innerWidth <= 768;
-    }
-
-    aiBtn.addEventListener('click', () => {
-        // 点击按钮 = 用户已注意到 AI，不再提示
-        hideTipBubble(true);
-        if (isMobile()) {
-            // 手机端：跳转到 AI 页面
-            window.location.href = 'ai.html';
-        } else {
-            // 电脑端：展开侧边栏
-            if (aiSidebar.classList.contains('open')) {
-                aiSidebar.classList.remove('open');
-            } else {
-                // 首次打开时加载 iframe（带版本号强制刷新）
-                if (!aiIframe.src || aiIframe.src.indexOf('v=') === -1) {
-                    aiIframe.src = 'ai.html?v=14.9';
-                }
-                aiSidebar.classList.add('open');
-            }
-        }
+document.getElementById('openGuide').addEventListener('click', () => guide.showModal());
+document.getElementById('bookFloatBtn').addEventListener('click', () => {
+    sessionStorage.setItem('book_from_main', '1');
+});
+document.getElementById('aiFloatBtn').addEventListener('click', event => {
+    if (mobileLayout.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (!aiIframe.hasAttribute('src')) aiIframe.src = 'ai.html?v=15.0';
+    aiSidebar.showModal();
+});
+for (const dialog of [guide, aiSidebar]) {
+    dialog.addEventListener('click', event => {
+        if (event.target === dialog) dialog.close();
     });
-
-    if (aiClose) {
-        aiClose.addEventListener('click', () => {
-            aiSidebar.classList.remove('open');
-        });
+}
+window.addEventListener('message', event => {
+    if (event.source === aiIframe.contentWindow && event.origin === location.origin &&
+        event.data?.type === 'lejiang_close_ai_sidebar') {
+        aiSidebar.close();
     }
-
-    // 监听 iframe 内 AI 页面发来的"关闭侧边栏"消息
-    window.addEventListener('message', (e) => {
-        if (e.data && e.data.type === 'lejiang_close_ai_sidebar') {
-            aiSidebar.classList.remove('open');
-        }
-    });
-
-    // 窗口尺寸变化时，如果在移动端则关闭侧边栏
-    window.addEventListener('resize', () => {
-        if (isMobile() && aiSidebar.classList.contains('open')) {
-            aiSidebar.classList.remove('open');
-        }
-    });
-})();
+});
+mobileLayout.addEventListener('change', () => {
+    if (mobileLayout.matches) aiSidebar.close();
+});

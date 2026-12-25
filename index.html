@@ -2,16 +2,14 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, minimum-scale=1.0, maximum-scale=5.0">
-    <meta name="description" content="时间轴社交关系网络可视化系统 - 展示不同学习时期的社交关系">
-    <title>时间轴社交关系网络</title>
-    <style>
-        /* 中文字体支持 */
-        body {
-            font-family: 'Microsoft YaHei', 'SimHei', 'STHeiti', 'PingFang SC', 'Hiragino Sans GB', 'WenQuanYi Micro Hei', sans-serif;
-        }
-    </style>
-    <link rel="stylesheet" href="styles.css?v=8.6">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#faf7ed">
+    <meta name="description" content="同学录 · 时间轴社交关系网络。从小学到大学，按求学时期查看同学关系图谱。">
+    <title>同学录 · 同学关系图谱</title>
+    <link rel="icon" href="assets/classmate.svg">
+    <link rel="stylesheet" href="styles.css?v=9.0">
+    <script defer src="https://unpkg.com/vis-network@9.1.9/dist/vis-network.min.js"></script>
+    <script defer src="app.js?v=19.0"></script>
     <!-- Google Analytics (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-2HG19J2MJX"></script>
     <script>
@@ -22,237 +20,214 @@
     </script>
 </head>
 <body>
-    <!-- 主容器 -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+        <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14.5v2"/></symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+        <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+        <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    </svg>
     <div id="app">
-        <!-- 头部区域 -->
         <header class="header">
-            <h1>时间轴社交关系网络</h1>
-            <div class="auth-container" id="authContainer">
-                <!-- 认证界面将动态插入 -->
+            <div class="wrap header-inner">
+                <a class="brand" href="./" aria-label="同学录首页">
+                    <img width="46" height="40" src="assets/classmate.svg" alt="">
+                    同学录 <span lang="en">Classmate</span>
+                </a>
+                <div class="header-actions">
+                    <button id="switchUserBtn" class="switch-user-btn" type="button" style="display:none">
+                        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg>切换用户
+                    </button>
+                    <button id="openGuide" type="button" aria-haspopup="dialog">
+                        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M9.3 9a2.8 2.8 0 1 1 4.3 2.4c-1 .6-1.6 1-1.6 2.4m0 3h.01"/></svg>
+                        使用说明
+                    </button>
+                    <div class="auth-container" id="authContainer"></div>
+                </div>
             </div>
-            <button id="switchUserBtn" class="switch-user-btn" type="button" title="切换查看其他人物" style="display:none;">切换用户</button>
         </header>
 
-        <!-- 时间轴选择器 -->
-        <section class="timeline-section">
-            <h2>选择时间段</h2>
-            <div id="timelineSelector" class="timeline-selector">
-                <!-- 时间轴按钮将动态生成 -->
-            </div>
-        </section>
+        <main>
+            <section id="nameGatePanel" class="cover" aria-labelledby="gateTitle">
+                <img class="campus" src="assets/campus.webp" width="1774" height="887" fetchpriority="high" alt="">
+                <div class="wrap">
+                    <div class="gate">
+                        <svg class="plane" width="158" height="56" aria-hidden="true" viewBox="0 0 158 56" fill="none">
+                            <path d="M1 42c27-2 57-1 67-19C78 4 46 8 52 26c7 21 41 17 64-4" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 5" stroke-linecap="round"/>
+                            <path d="m117 16 37-14-12 30-10-10-8 7 2-9z" fill="#ca5634" stroke="#b94d2b" stroke-linejoin="round" stroke-width="1.4"/>
+                            <path d="m123 19 28-15-22 18-5 7 2-9z" fill="#fff5df"/>
+                        </svg>
+                        <h1 id="gateTitle">同学关系图谱<span class="seal" aria-hidden="true">青春</span></h1>
+                        <p class="gate-intro">输入你的姓名，重温从小学到大学的同窗时光。</p>
+                        <div class="name-gate-row">
+                            <label class="gate-input">
+                                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21a7.5 7 0 0 1 15 0"/></svg>
+                                <input id="nameGateInput" aria-label="你的姓名" aria-describedby="gateHint nameGateMsg" placeholder="请输入你的姓名" maxlength="20" autocomplete="off" enterkeyhint="go">
+                            </label>
+                            <button id="nameGateBtn" class="btn btn-primary" type="button">
+                                验证身份<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+                            </button>
+                        </div>
+                        <div id="nameGatePwdBox" style="display:none">
+                            <div class="name-gate-row">
+                                <label class="gate-input">
+                                    <svg class="icon" aria-hidden="true"><use href="#lock"/></svg>
+                                    <input type="password" id="nameGatePwd" aria-label="验证密码" placeholder="请输入验证密码" maxlength="20" autocomplete="off">
+                                </label>
+                                <button id="nameGatePwdBtn" class="btn btn-primary" type="button">确认密码</button>
+                            </div>
+                        </div>
+                        <p class="gate-hint" id="gateHint">
+                            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5z"/><path d="m8.6 11.6 2.5 2.5 4.6-4.8"/></svg>
+                            <span id="nameGateCount">今日剩余 3 次</span>
+                            <span>同一姓名多次验证失败只计一次</span>
+                        </p>
+                        <p id="nameGateMsg" class="name-gate-msg" role="status"></p>
+                        <noscript>请开启 JavaScript 以查看同学关系图谱。</noscript>
+                    </div>
+                </div>
+            </section>
 
-        <!-- 关系图显示区域 -->
-        <section class="graph-section">
-            <!-- 名字验证门控面板（默认显示，验证通过后隐藏） -->
-            <div id="nameGatePanel" class="name-gate-panel">
-                <h3 class="name-gate-title">请输入你的姓名验证身份</h3>
-                <p class="name-gate-hint">每天可查询 3 个不同名字（错误匹配也计入）</p>
-                <div class="name-gate-row">
-                    <input type="text" id="nameGateInput" placeholder="输入你的名字" maxlength="20" autocomplete="off" />
-                    <button id="nameGateBtn" type="button">验证</button>
-                </div>
-                <p id="nameGateCount" class="name-gate-count">今日剩余 3 次</p>
-                <div id="nameGatePwdBox" class="name-gate-pwd" style="display:none">
-                    <p>该名字需要密码确认</p>
-                    <input type="password" id="nameGatePwd" placeholder="密码" maxlength="20" autocomplete="off" />
-                    <button id="nameGatePwdBtn" type="button">确认</button>
-                </div>
-                <p id="nameGateMsg" class="name-gate-msg"></p>
-            </div>
-            <div class="graph-header">
-                <h2 id="graphTitle">关系网络</h2>
-                <div class="graph-controls">
-                    <!-- 关系筛选器 (任务 9.2 - 需求 8.4) -->
+            <section class="timeline-section wrap" style="display:none">
+                <h2 class="section-title">求学时光</h2>
+                <div id="timelineSelector" class="timeline-selector"></div>
+            </section>
+            <section class="graph-section wrap" aria-labelledby="graphTitle">
+                <div class="graph-header" style="display:none">
+                    <h2 id="graphTitle" aria-live="polite">关系网络</h2>
                     <div class="filter-panel" id="filterPanel">
-                        <div class="filter-group">
-                            <span class="filter-label">范围:</span>
-                            <button class="filter-btn active" data-scope="all" title="显示所有关系">全部</button>
-                            <button class="filter-btn" data-scope="same-class" title="仅显示同班关系">同班</button>
-                            <button class="filter-btn" data-scope="cross-class" title="仅显示跨班关系">跨班</button>
-                            <input type="text" id="personSearch" class="search-input" placeholder="搜索同学名字..." title="输入名字搜索当前时期的同学" />
-                            <button id="personSearchBtn" class="filter-btn" title="搜索">🔍</button>
+                        <div class="filter-group" role="group" aria-label="关系范围">
+                            <button class="filter-btn active" data-scope="all" aria-pressed="true">全部</button>
+                            <button class="filter-btn" data-scope="same-class" aria-pressed="false">同班</button>
+                            <button class="filter-btn" title="保留同班同学，额外显示跨班关系" data-scope="cross-class" aria-pressed="false">跨班</button>
                         </div>
-                        <div class="filter-group">
-                            <span class="filter-label">类型:</span>
-                            <label class="filter-check"><input type="checkbox" data-type="friend" checked><span class="dot friend"></span>朋友</label>
-                            <label class="filter-check"><input type="checkbox" data-type="crush" checked><span class="dot crush"></span>暗恋</label>
-                            <label class="filter-check"><input type="checkbox" data-type="lover" checked><span class="dot lover"></span>恋人</label>
-                            <label class="filter-check"><input type="checkbox" data-type="roommate" checked><span class="dot roommate"></span>舍友</label>
-                            <label class="filter-check"><input type="checkbox" data-type="classmate" checked><span class="dot classmate"></span>同学</label>
+                        <div class="person-search">
+                            <input type="search" id="personSearch" aria-label="搜索当前时期的同学" placeholder="搜索同学姓名" enterkeyhint="search">
+                            <button id="personSearchBtn" aria-label="搜索">
+                                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+                            </button>
+                        </div>
+                        <div class="filter-types" role="group" aria-label="关系类型">
+                            <label><input type="checkbox" data-type="friend" checked>朋友</label>
+                            <label><input type="checkbox" data-type="crush" checked>暗恋</label>
+                            <label><input type="checkbox" data-type="lover" checked>恋人</label>
+                            <label><input type="checkbox" data-type="roommate" checked>舍友</label>
+                            <label><input type="checkbox" data-type="classmate" checked>同学</label>
                         </div>
                     </div>
-                    <!-- 图例和控制按钮 -->
-                    <div class="legend" id="legend">
-                        <!-- 图例将动态生成 -->
+                    <div class="legend" id="legend"></div>
+                </div>
+                <div id="graphContainer" class="graph-container" style="display:none"></div>
+            </section>
+
+            <!-- 编辑面板 (仅 Owner 模式可见) -->
+            <section class="edit-section wrap" id="editPanel" style="display: none;">
+                <h2>数据管理</h2>
+                <div id="editPanelContent" class="edit-panel">
+                    <!-- 编辑功能将动态生成 -->
+                </div>
+                <!-- AI 聊天记录查看 -->
+                <div class="ai-log-section">
+                    <h3>AI 聊天记录</h3>
+                    <button id="viewChatLogsBtn" class="btn btn-secondary">查看聊天记录</button>
+                </div>
+                <!-- 飞鸽传书信件查看 -->
+                <div class="ai-log-section">
+                    <h3>飞鸽传书信件</h3>
+                    <button id="viewPigeonBtn" class="btn btn-secondary">查看所有信件</button>
+                </div>
+                <!-- 圣诞树照片查看 -->
+                <div class="ai-log-section">
+                    <h3>圣诞树照片</h3>
+                    <button id="viewPhotosBtn" class="btn btn-secondary">查看照片</button>
+                </div>
+            </section>
+
+            <!-- AI 聊天记录弹窗（读取所有用户 Cloudflare KV 数据） -->
+            <div id="chatLogModal" class="chat-log-overlay" style="display:none;">
+                <div class="chat-log-dialog">
+                    <div class="chat-log-header">
+                        <h3>所有用户的 AI 聊天记录</h3>
+                        <div>
+                            <button id="refreshChatLogsBtn" class="btn btn-secondary" style="font-size:0.85rem;padding:6px 14px;">刷新</button>
+                            <button id="clearChatLogsBtn" class="btn btn-danger" style="font-size:0.85rem;padding:6px 14px;">清空记录</button>
+                            <button id="closeChatLogBtn" class="close-button">✕</button>
+                        </div>
                     </div>
+                    <div id="chatLogContent" class="chat-log-body"></div>
                 </div>
             </div>
-            <div id="graphContainer" class="graph-container">
-                <!-- Vis.js 关系图将渲染在此 -->
-            </div>
-        </section>
 
-        <!-- 编辑面板 (仅 Owner 模式可见) -->
-        <section class="edit-section" id="editPanel" style="display: none;">
-            <h2>数据编辑 (Owner 模式)</h2>
-            <div id="editPanelContent" class="edit-panel">
-                <!-- 编辑功能将动态生成 -->
-            </div>
-            <!-- AI 聊天记录查看 -->
-            <div class="ai-log-section">
-                <h3>AI 聊天记录</h3>
-                <button id="viewChatLogsBtn" class="btn btn-secondary">📋 查看聊天记录</button>
-            </div>
-            <!-- 飞鸽传书信件查看 -->
-            <div class="ai-log-section">
-                <h3>🕊️ 飞鸽传书信件</h3>
-                <button id="viewPigeonBtn" class="btn btn-secondary">💌 查看所有信件</button>
-            </div>
-            <!-- 圣诞树照片查看 -->
-            <div class="ai-log-section">
-                <h3>🎄 圣诞树照片</h3>
-                <button id="viewPhotosBtn" class="btn btn-secondary">📷 查看照片</button>
-            </div>
-        </section>
-
-    <!-- AI 聊天记录弹窗（读取所有用户 Cloudflare KV 数据） -->
-    <div id="chatLogModal" class="chat-log-overlay" style="display:none;">
-        <div class="chat-log-dialog">
-            <div class="chat-log-header">
-                <h3>所有用户的 AI 聊天记录</h3>
-                <div>
-                    <button id="refreshChatLogsBtn" class="btn btn-secondary" style="font-size:0.85rem;padding:6px 14px;">🔄 刷新</button>
-                    <button id="clearChatLogsBtn" class="btn btn-danger" style="font-size:0.85rem;padding:6px 14px;">清空记录</button>
-                    <button id="closeChatLogBtn" class="close-button">✕</button>
+            <!-- 圣诞树照片弹窗 -->
+            <div id="photoModal" class="chat-log-overlay" style="display:none;">
+                <div class="chat-log-dialog">
+                    <div class="chat-log-header">
+                        <h3>圣诞树照片墙</h3>
+                        <div>
+                            <button id="refreshPhotosBtn" class="btn btn-secondary" style="font-size:0.85rem;padding:6px 14px;">刷新</button>
+                            <button id="closePhotoBtn" class="close-button">✕</button>
+                        </div>
+                    </div>
+                    <div id="photoContent" class="chat-log-body"></div>
                 </div>
             </div>
-            <div id="chatLogContent" class="chat-log-body"></div>
-        </div>
-    </div>
 
-    <!-- 圣诞树照片弹窗 -->
-    <div id="photoModal" class="chat-log-overlay" style="display:none;">
-        <div class="chat-log-dialog">
-            <div class="chat-log-header">
-                <h3>🎄 圣诞树照片墙</h3>
-                <div>
-                    <button id="refreshPhotosBtn" class="btn btn-secondary" style="font-size:0.85rem;padding:6px 14px;">🔄 刷新</button>
-                    <button id="closePhotoBtn" class="close-button">✕</button>
+            <nav class="explore wrap" aria-labelledby="exploreTitle">
+                <h2 class="section-title" id="exploreTitle">更多探索</h2>
+                <div class="destinations">
+                    <a class="destination chat" id="chatFloatBtn" href="chat.html">
+                        <span class="spot" aria-hidden="true"></span>
+                        飞鸽传书
+                        <svg class="icon" aria-hidden="true"><use href="#external"/></svg>
+                    </a>
+                    <a class="destination poem" id="poemFloatBtn" href="poem/">
+                        <span class="spot" aria-hidden="true"></span>
+                        诗稿
+                        <svg class="icon" aria-hidden="true"><use href="#external"/></svg>
+                    </a>
+                    <a class="destination book" id="bookFloatBtn" href="book/">
+                        <span class="spot" aria-hidden="true"></span>
+                        王氏春秋
+                        <svg class="icon" aria-hidden="true"><use href="#external"/></svg>
+                    </a>
+                    <a class="destination game" id="gameFloatBtn" href="christmas.html?v=3.9">
+                        <span class="spot" aria-hidden="true"></span>
+                        魔法圣诞树
+                        <svg class="icon" aria-hidden="true"><use href="#external"/></svg>
+                    </a>
+                    <a class="destination ai" id="aiFloatBtn" href="ai.html">
+                        <span class="spot" aria-hidden="true"></span>
+                        乐江 AI
+                        <svg class="icon" aria-hidden="true"><use href="#external"/></svg>
+                    </a>
                 </div>
-            </div>
-            <div id="photoContent" class="chat-log-body"></div>
+            </nav>
+        </main>
+        <footer class="wrap">
+            <svg aria-hidden="true" width="56" height="28" viewBox="0 0 56 28" fill="currentColor">
+                <path d="M1 14h12v1H1zm42 0h12v1H43zM27 21c-1-6-4-10-11-11 0 6 5 10 11 11zm2 0c1-6 4-10 11-11 0 6-5 10-11 11zm-1-5q-6-7 0-13 6 6 0 13Z"/>
+            </svg>
+        </footer>
+    </div>
+
+    <dialog id="guide" aria-labelledby="guideTitle">
+        <div class="auth-dialog-header">
+            <h2 id="guideTitle">使用说明</h2>
+            <form method="dialog"><button class="close-button" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>
         </div>
-    </div>
-
-        <!-- 帮助说明 -->
-        <section class="help-section">
-            <details>
-                <summary>使用说明</summary>
-                <div class="help-content">
-                    <h3>基本操作</h3>
-                    <ul>
-                        <li>点击时间轴按钮切换不同时期</li>
-                        <li>点击关系图中的人物节点查看其关系网络（切换中心人物）</li>
-                        <li>使用鼠标滚轮缩放，拖拽查看不同区域</li>
-                        <li>移动端支持双指缩放和单指拖拽</li>
-                    </ul>
-                    <h3>关系筛选</h3>
-                    <ul>
-                        <li><b>范围筛选</b>: 全部 / 同班 / 跨班 三种模式</li>
-                        <li><b>类型筛选</b>: 可单独勾选朋友、暗恋、恋人、舍友、同学</li>
-                        <li><b>搜索栏</b>: 输入名字后按回车或点击🔍，搜索当前时期的同学并切换为中心人物</li>
-                        <li>筛选器变化时关系图会实时刷新</li>
-                    </ul>
-                    <h3>跨班人物说明</h3>
-                    <ul>
-                        <li>图中带橙色虚线边框 + ⟂ 标记的为<b>跨班人物</b></li>
-                        <li>跨班人物指不在当前时期 roster 中、但通过特殊关系出现的其他时期同学</li>
-                        <li>悬停跨班人物节点可查看其出现的所有时期</li>
-                    </ul>
-                    <h3>Owner 模式</h3>
-                    <ul>
-                        <li>点击右上角"Owner 登录"输入密码进入编辑模式</li>
-                        <li>Owner 模式下可添加人物、添加/修改/删除关系</li>
-                        <li>支持导出 data.json 和导入 JSON 文件</li>
-                        <li><b>数据持久化流程</b>: 编辑 → 导出 data.json → 提交到 GitHub → 部署生效</li>
-                        <li>退出登录可返回 Visitor 模式（仅查看）</li>
-                    </ul>
-                </div>
-            </details>
-        </section>
-    </div>
-
-    <!-- AI 助手浮动按钮 -->
-    <button id="aiFloatBtn" class="ai-float-btn" title="乐江 AI" aria-label="打开 AI 助手">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="10" rx="2"/>
-            <circle cx="12" cy="5" r="2"/>
-            <path d="M12 7v4"/>
-            <line x1="8" y1="16" x2="8" y2="16"/>
-            <line x1="16" y1="16" x2="16" y2="16"/>
-        </svg>
-    </button>
-
-    <!-- 小游戏浮动按钮 -->
-    <a href="christmas.html?v=3.9" id="gameFloatBtn" class="ai-float-btn" title="魔法圣诞树" aria-label="打开小游戏" style="bottom:90px;background:linear-gradient(135deg,#e74c3c,#c0392b);text-decoration:none;display:flex;align-items:center;justify-content:center;font-size:24px;">
-        🎄
-    </a>
-
-    <!-- 诗稿浮动按钮 -->
-    <a href="poem" id="poemFloatBtn" class="ai-float-btn" title="诗稿" aria-label="打开诗稿" style="bottom:170px;background:linear-gradient(135deg,#c0392b,#8b0000);text-decoration:none;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;letter-spacing:2px;">
-        诗
-    </a>
-
-    <!-- 飞鸽传书浮动按钮 -->
-    <a href="chat.html" id="chatFloatBtn" class="ai-float-btn" title="飞鸽传书" aria-label="打开飞鸽传书" style="bottom:250px;background:linear-gradient(135deg,#4c443b,#2a2522);text-decoration:none;display:flex;align-items:center;justify-content:center;font-size:22px;">
-        🕊️
-    </a>
-
-    <!-- 王氏春秋浮动按钮 -->
-    <a href="book" id="bookFloatBtn" class="ai-float-btn" title="王氏春秋" aria-label="打开王氏春秋" style="bottom:330px;background:linear-gradient(135deg,#1d3557,#141e30);text-decoration:none;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#f0e6d2;letter-spacing:1px;" onclick="sessionStorage.setItem('book_from_main','1')">
-        书
-    </a>
-
-    <!-- AI 新功能提示气泡 -->
-    <div id="aiTipBubble" class="ai-tip-bubble" role="dialog" aria-label="新功能提示">
-        <div class="ai-tip-arrow"></div>
-        <div class="ai-tip-content">
-            <span class="ai-tip-emoji">✨</span>
-            <span class="ai-tip-text">本站已上线 <strong>AI 聊天</strong> 功能，点击此处试试吧！</span>
-            <button class="ai-tip-close" id="aiTipClose" aria-label="关闭提示">×</button>
+        <div class="guide-content">
+            <h3>验证姓名</h3>
+            <p>输入完整姓名，点击「验证身份」或按回车键。每天可尝试 3 个验证失败的不同姓名，重复输入同一姓名不再计次。点击「切换用户」可返回验证页。</p>
+            <h3>浏览关系图谱</h3>
+            <p>选择求学时期，点击人物节点即可切换中心人物。也可以输入姓名，按回车键或点击搜索按钮，在当前时期查找同学。</p>
+            <p>拖动空白区域可移动图谱，使用鼠标滚轮或双指缩放。右下角的适应窗口按钮可显示整张关系图。</p>
+            <h3>筛选关系</h3>
+            <p>勾选想看的关系类型。「跨班」会在同班同学的基础上额外显示跨班关系。暗恋用虚线连接，橙色虚线边框和 ⟂ 标记表示跨班人物。将鼠标停在跨班人物上可查看其出现的时期。</p>
+            <h3>管理员模式</h3>
+            <p>管理员登录后可添加人物，增删或修改关系，导入和导出 JSON 文件。若要让修改在线上生效，请导出 data.json 并提交至 GitHub。退出后即可返回访客模式。</p>
         </div>
-    </div>
-
-    <!-- 王氏春秋新功能提示气泡 -->
-    <div id="bookTipBubble" class="ai-tip-bubble book-tip" role="dialog" aria-label="新功能提示">
-        <div class="ai-tip-arrow"></div>
-        <div class="ai-tip-content">
-            <span class="ai-tip-emoji">📜</span>
-            <span class="ai-tip-text">新增 <strong>王氏春秋</strong> 家传一书，点击此处翻阅！</span>
-            <button class="ai-tip-close" id="bookTipClose" aria-label="关闭提示">×</button>
-        </div>
-    </div>
-
-    <!-- AI 助手侧边栏（仅桌面端） -->
-    <div id="aiSidebar" class="ai-sidebar">
-        <div class="ai-sidebar-header">
-            <span>乐江 AI</span>
-            <button id="aiSidebarClose" class="ai-sidebar-close" aria-label="关闭">✕</button>
-        </div>
-        <iframe id="aiIframe" class="ai-sidebar-iframe" src="" title="乐江 AI 助手"></iframe>
-    </div>
-
-    <!-- 引入 Vis.js 库 (CDN) -->
-    <link rel="stylesheet" href="https://unpkg.com/vis-network@9.1.9/dist/dist/vis-network.min.css">
-    <script src="https://unpkg.com/vis-network@9.1.9/dist/vis-network.min.js"></script>
-    
-    <!-- 应用主脚本 -->
-    <script src="app.js?v=18.2"></script>
-    
-    <!-- Task 5.2 验证脚本 (可选，用于测试) -->
-    <!-- <script src="verify-task-5.2.js"></script> -->
-    
-    <!-- Task 5.3 验证脚本 (可选，用于测试) -->
-    <!-- <script src="verify-task-5.3.js"></script> -->
+    </dialog>
+    <dialog id="aiSidebar" aria-label="乐江 AI">
+        <iframe id="aiIframe" title="乐江 AI 助手"></iframe>
+    </dialog>
 </body>
 </html>

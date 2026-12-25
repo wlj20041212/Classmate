@@ -29,6 +29,10 @@
   const spreadEl = $('#spread');
   const halfL = $('#halfLeft');
   const halfR = $('#halfRight');
+  spreadEl.addEventListener('error', function (e) {
+    const img = e.target;
+    if (img.matches('.tf-portrait img')) img.parentNode.textContent = img.alt;
+  }, true);
   const bookEl = $('#book');
   const coverShell = $('#coverShell');
   const coverBook = $('#coverBook');
@@ -37,6 +41,10 @@
   const btnNext = $('#btnNext');
   const btnBack = $('#btnBack');
 
+  const narrow = matchMedia('(max-width: 760px)');
+  const frame = document.querySelector('.frame');
+  let rightPage = false;
+  function currentPage() { return narrow.matches && rightPage ? curRight : curLeft; }
   let curLeft = 0, curRight = 1;
   let busy = false;
   let opened = false;
@@ -172,7 +180,7 @@
   function rebuildPages(keepPos) {
     let mark = null;
     if (keepPos) {
-      const p = pageList[curLeft];
+      const p = pageList[currentPage()];
       if (p) mark = { kind: p.kind, ch: p.ch, pi: p.pi };
     }
     const pl = [{ kind: 'front' }, { kind: 'toc' }];
@@ -197,6 +205,7 @@
       }
       if (target > 0) {
         const tl = target - (target % 2); // 对齐到跨页左页
+        rightPage = target !== tl;
         curLeft = tl; curRight = Math.min(tl + 1, LAST);
       }
     }
@@ -369,7 +378,7 @@
           '<div class="chapter-meta">' + esc(ch.name) + ' · ' + esc(ch.place) + '人' +
             (ch.no ? '　·　篇目 ' + esc(ch.no) : '') + '</div>' +
         '</div>' +
-        (ch.portrait ? '<div class="tf-portrait"><img src="' + esc(portraitUrl(ch.portrait)) + '" alt=""></div>' : '') +
+        (ch.portrait ? '<div class="tf-portrait"><img src="' + esc(portraitUrl(ch.portrait)) + '" alt="' + esc(ch.name) + '"></div>' : '') +
       '</div>' +
       '<div class="sep-orn"></div>' +
       '<div class="textbody">' + (probeMode ? '' : pageBodyHtml(ch, 0)) + '</div>' +
@@ -463,6 +472,8 @@
   }
 
   function paintView() {
+    halfL.inert = narrow.matches && rightPage;
+    halfR.inert = narrow.matches && !rightPage;
     halfL.innerHTML = renderHalf(curLeft, true);
     halfR.innerHTML = renderHalf(curRight, false);
     bindEvents();
@@ -476,7 +487,7 @@
         gotoPage(Number(el.getAttribute('data-go')));
       };
       el.addEventListener('click', go);
-      el.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     });
     find(spreadEl, '.suggest-chip').forEach(function (el) {
       el.addEventListener('click', function () {
@@ -532,6 +543,10 @@
     if (busy) return;
     if (P < 0) P = 0;
     if (P > LAST) P = LAST;
+    if (narrow.matches || reduceMotion) {
+      showPage(P);
+      return;
+    }
     const tl = P - (P % 2); // 对齐到跨页左页
     if (tl === curLeft) { flash(); return; }
     if (tl === curLeft + 2) { next(); return; }
@@ -549,8 +564,14 @@
       }, 60);
     }
   }
-  function canNext() { return curRight < LAST; }
-  function canPrev() { return curLeft > 0; }
+  function showPage(index) {
+    curLeft = index - index % 2;
+    curRight = Math.min(curLeft + 1, LAST);
+    rightPage = narrow.matches && index !== curLeft;
+    finishFlip();
+  }
+  function canNext() { return narrow.matches ? currentPage() < colophonIdx : curRight < LAST; }
+  function canPrev() { return currentPage() > 0; }
 
   function makeSheet(dir, frontIdx, backIdx) {
     const sheet = document.createElement('div');
@@ -566,6 +587,8 @@
      避免新页内容提前一秒露出（原 paintView 在动画前执行导致） */
   function next() {
     if (busy || !canNext()) return;
+    if (narrow.matches) return showPage(currentPage() + 1);
+    if (reduceMotion) return showPage(curLeft + 2);
     busy = true;
     const newLeft = curRight + 1;
     const newRight = Math.min(newLeft + 1, LAST);
@@ -584,6 +607,8 @@
   }
   function prev() {
     if (busy || !canPrev()) return;
+    if (narrow.matches) return showPage(currentPage() - 1);
+    if (reduceMotion) return showPage(curLeft - 2);
     busy = true;
     const newRight = curLeft - 1;
     const newLeft = newRight - 1;
@@ -628,8 +653,8 @@
   function updateNav() {
     btnPrev.disabled = !canPrev();
     btnNext.disabled = !canNext();
-    const showPrev = canPrev() && finePointer;
-    const showNext = canNext() && finePointer;
+    const showPrev = canPrev();
+    const showNext = canNext();
     btnPrev.classList.toggle('visible', showPrev);
     btnNext.classList.toggle('visible', showNext);
     btnPrev.style.pointerEvents = showPrev ? 'auto' : 'none';
@@ -649,21 +674,28 @@
     coverBook.classList.add('closing');
     setTimeout(function () {
       coverShell.classList.add('hidden');
+      frame.inert = false;
+      $('#btnCloseBook').focus({preventScroll:true});
       paintView();
       updateNav(); updateHint();
     }, reduceMotion ? 20 : 820);
   }
   function closeBook() {
     if (busy) return;
+    frame.inert = true;
+    rightPage = false;
     curLeft = 0; curRight = 1;
     paintView();
     updateNav();
     coverShell.classList.remove('hidden');
     coverBook.classList.remove('closing');
-    void coverBook.offsetWidth;
+    coverBook.focus({preventScroll:true});
     opened = false;
     hintTip.textContent = finePointer ? '轻触封面，再启此卷' : '';
   }
+  coverBook.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openBook(); }
+  });
   coverShell.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('.cover-shell')) openBook();
   });
@@ -692,7 +724,9 @@
   btnPrev.addEventListener('click', function () { if (!busy && canPrev()) prev(); });
 
   document.addEventListener('keydown', function (e) {
-    if (!opened || busy) return;
+    if (!opened || busy || e.defaultPrevented) return;
+    if (e.key !== 'Escape' && e.target.closest('input,textarea')) return;
+    if (e.key === ' ' && e.target.closest('button,[role="button"]')) return;
     if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
     else if (e.key === 'Escape') { closeBook(); }
